@@ -1,0 +1,4 @@
+interface:
+  display_name: "Add security"
+  short_description: "Stop a Flutter app on an unsafe phone or when it is tampered with"
+  default_prompt: "Use $add-security to add the device checks to this Flutter app."

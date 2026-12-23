@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+dist/
+.DS_Store
+.dart_tool/
+build/
+pubspec.lock
