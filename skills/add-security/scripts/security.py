@@ -33,6 +33,9 @@ EXAMPLE = "device_safety.example.json"
 AUDIT = "scripts/security_audit.sh"
 NEW_MATERIAL = "package:material_ui/material_ui.dart"
 OLD_MATERIAL = "package:flutter/material.dart"
+# Everything of the app's that Android could carry to another phone. The device_
+# ones are what it opens before the phone is unlocked.
+DOMAINS = ("root", "file", "database", "sharedpref", "external", "device_root", "device_file", "device_database", "device_sharedpref")
 MIN_SDK, MIN_IOS = 23, 15
 TOOLS = 'xmlns:tools="http://schemas.android.com/tools"'
 # What freeRASP asks for and these checks do not use.
@@ -341,6 +344,21 @@ def patch_manifest(xml, backup_off=True):
     return xml, notes
 
 
+def rules_gaps(xml):
+    """What the backup rules leave in a backup or in a move to a new phone."""
+    gaps = []
+    for section in ("cloud-backup", "device-transfer"):
+        inside = "".join(re.findall(rf"<{section}\b[^>]*>(.*?)</{section}>", blank_comments(xml), flags=re.S))
+        excluded = {
+            domain.group(1) for tag in re.findall(r"<exclude\b[^>]*>", inside)
+            if (domain := re.search(r'domain\s*=\s*"(\w+)"', tag)) and re.search(r'path\s*=\s*"\."', tag)
+        }
+        left = [domain for domain in DOMAINS if domain not in excluded]
+        if left:
+            gaps.append(f"{section}: {', '.join(left)}")
+    return gaps
+
+
 def patch_pubspec(pubspec):
     if has_dependency(pubspec, "device_safety"):
         return pubspec
@@ -374,8 +392,9 @@ def plan(project, material="auto", backup_off=True, audit=False, audit_args=""):
         edited[MANIFEST], notes = patch_manifest(read(project / MANIFEST), backup_off)
         if backup_off and '"@xml/data_extraction_rules"' in edited[MANIFEST]:
             if (project / RULES).is_file():
-                if read(project / RULES) != read(ASSETS / "project/data_extraction_rules.xml"):
-                    notes.append(f"{RULES} is the app's own: see that it leaves the app's data out of a move to a new phone.")
+                gaps = rules_gaps(read(project / RULES))
+                if gaps:
+                    notes.append(f"{RULES} is the project's own and does not exclude everything ({'; '.join(gaps)}). Add what is missing, unless it was left on purpose.")
             else:
                 own[RULES] = read(ASSETS / "project/data_extraction_rules.xml")
     own[EXAMPLE] = read(ASSETS / "project" / EXAMPLE)
@@ -476,6 +495,9 @@ def check(project):
         say(fixed == manifest, "Android asks for no more than the checks use", "The manifest keeps permissions of freeRASP's that the checks do not use: run install")
         fixed, _ = patch_manifest(manifest)
         say(fixed == manifest and (project / RULES).is_file(), "Android's backup is off", "Android's backup is on: data restored on another phone can read as copied", "look")
+        gaps = rules_gaps(read(project / RULES)) if (project / RULES).is_file() else []
+        if gaps:
+            results.append(("look", f"{RULES} does not exclude everything ({'; '.join(gaps)}): that much can still move to another phone"))
         results += [("look", note) for note in notes]
     results += [("missing", problem) for problem in report["stop"] if not problem.startswith("The app has freeRASP")]
 

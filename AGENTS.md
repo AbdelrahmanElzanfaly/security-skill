@@ -13,7 +13,6 @@ tests; a project gets it without them. It is developed in the app it comes from.
 To take a newer version, copy it over this one and keep these differences:
 
 - `pubspec.yaml`: `get_it: ">=8.2.0 <10.0.0"` and `go_router: ">=16.0.0 <19.0.0"`.
-- `README.md`: the part that turns Android's backup off.
 - `test/checks/device_safety_settings_test.dart`: the address names no project.
 
 After any change:

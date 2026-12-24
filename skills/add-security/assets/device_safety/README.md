@@ -169,10 +169,45 @@ freeRASP asks for more than these checks use. Take the rest out in
 </queries>
 ```
 
-Turn Android's backup off on `<application>`, so the app's data is not restored
-on another phone, where it can read as copied:
-`android:allowBackup="false"` and `android:dataExtractionRules` with a file that
-excludes every domain from `cloud-backup` and `device-transfer`.
+Turn Android's backup off too. With it on, the app's data can be restored on
+another phone, where it can read as copied and stop the app. On
+`<application>`, `allowBackup` is for before Android 12 and the rules for since:
+
+```xml
+<application
+    android:allowBackup="false"
+    android:dataExtractionRules="@xml/data_extraction_rules">
+```
+
+`android/app/src/main/res/xml/data_extraction_rules.xml`:
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="."/>
+        <exclude domain="file" path="."/>
+        <exclude domain="database" path="."/>
+        <exclude domain="sharedpref" path="."/>
+        <exclude domain="external" path="."/>
+        <exclude domain="device_root" path="."/>
+        <exclude domain="device_file" path="."/>
+        <exclude domain="device_database" path="."/>
+        <exclude domain="device_sharedpref" path="."/>
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="."/>
+        <exclude domain="file" path="."/>
+        <exclude domain="database" path="."/>
+        <exclude domain="sharedpref" path="."/>
+        <exclude domain="external" path="."/>
+        <exclude domain="device_root" path="."/>
+        <exclude domain="device_file" path="."/>
+        <exclude domain="device_database" path="."/>
+        <exclude domain="device_sharedpref" path="."/>
+    </device-transfer>
+</data-extraction-rules>
+```
 
 The release build must be obfuscated by R8 (`isMinifyEnabled = true`), or the
 app stops as not protected.

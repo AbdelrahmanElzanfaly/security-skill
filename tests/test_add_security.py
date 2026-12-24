@@ -206,6 +206,15 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(root.find('application').get(ANDROID + 'allowBackup'), 'false')
         self.assertIn('Nothing to change.', self.install())
 
+    def test_the_backup_rules_leave_nothing_in(self):
+        self.install()
+        rules = self.project / security.RULES
+        self.assertEqual(security.rules_gaps(rules.read_text()), [])
+        rules.write_text(re.sub(r'\n *<exclude domain="device_\w+" path="."/>', '', rules.read_text()))
+        self.assertIn('cloud-backup: device_root, device_file, device_database, device_sharedpref', self.install())
+        looks = ' '.join(what for state, what in security.check(self.project) if state == 'look')
+        self.assertIn('device-transfer: device_root', looks)
+
     def test_the_backup_can_stay(self):
         self.install(backup_off=False)
         root = ET.fromstring((self.project / security.MANIFEST).read_text())
